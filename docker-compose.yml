@@ -1,0 +1,119 @@
+version: '3.8'
+
+services:
+  # PostgreSQL com extensão pgvector para embeddings
+  postgres:
+    image: ankane/pgvector:latest
+    container_name: ia-personal-postgres
+    environment:
+      POSTGRES_DB: ia_personal
+      POSTGRES_USER: ia_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme123}
+      POSTGRES_HOST_AUTH_METHOD: trust
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./config/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ia_user -d ia_personal"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ia-network
+
+  # Redis para cache e mensageria
+  redis:
+    image: redis:7-alpine
+    container_name: ia-personal-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 512mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ia-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ia-personal-backend
+    environment:
+      - DATABASE_URL=postgresql://ia_user:${POSTGRES_PASSWORD:-changeme123}@postgres:5432/ia_personal
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=development
+      - LOG_LEVEL=INFO
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./config:/app/config
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - ia-network
+    restart: unless-stopped
+
+  # Celery Worker para tarefas assíncronas
+  celery-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ia-personal-celery
+    environment:
+      - DATABASE_URL=postgresql://ia_user:${POSTGRES_PASSWORD:-changeme123}@postgres:5432/ia_personal
+      - REDIS_URL=redis://redis:6379/0
+      - ENVIRONMENT=development
+    volumes:
+      - ./backend:/app
+      - ./config:/app/config
+      - ./data:/app/data
+    depends_on:
+      - postgres
+      - redis
+    command: celery -A core.celery_app worker --loglevel=info
+    networks:
+      - ia-network
+    restart: unless-stopped
+
+  # Frontend Web (desenvolvimento)
+  frontend:
+    build:
+      context: ./frontend/web
+      dockerfile: Dockerfile.dev
+    container_name: ia-personal-frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./frontend/web:/app
+      - /app/node_modules
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000
+      - REACT_APP_WS_URL=ws://localhost:8000/ws
+    command: npm run dev
+    networks:
+      - ia-network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  ia-network:
+    driver: bridge
