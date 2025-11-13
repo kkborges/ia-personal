@@ -2,7 +2,7 @@
   "name": "ia-personal-mobile",
   "version": "1.0.0",
   "description": "App mobile para IA Personal Assistant",
-  "main": "index.js",
+  "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -11,14 +11,22 @@
   },
   "dependencies": {
     "react": "18.2.0",
-    "react-native": "0.73.2",
-    "expo": "~50.0.0",
-    "expo-av": "~13.10.4",
+    "react-native": "0.73.6",
+    "expo": "~50.0.14",
+    "expo-av": "~13.10.5",
     "expo-speech": "~11.7.0",
+    "expo-status-bar": "~1.11.1",
+    "expo-notifications": "~0.27.6",
     "@react-navigation/native": "^6.1.9",
     "@react-navigation/stack": "^6.3.20",
+    "@react-navigation/bottom-tabs": "^6.5.11",
+    "react-native-screens": "~3.29.0",
+    "react-native-safe-area-context": "4.8.2",
+    "react-native-gesture-handler": "~2.14.0",
     "axios": "^1.6.5",
-    "zustand": "^4.4.7"
+    "zustand": "^4.4.7",
+    "@react-native-async-storage/async-storage": "1.21.0",
+    "react-native-vector-icons": "^10.0.3"
   },
   "devDependencies": {
     "@babel/core": "^7.23.7",
