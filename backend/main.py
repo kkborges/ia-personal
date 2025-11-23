@@ -2,11 +2,9 @@
 IA Personal - Main Application Entry Point
 """
 import asyncio
-import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from core.config import settings
@@ -16,12 +14,13 @@ from api.routes import api_router
 from services.voice.voice_engine import VoiceEngine
 from services.proactive.proactive_engine import ProactiveEngine
 from ml.learning.routine_learner import RoutineLearner
+from middleware.security import setup_security_middleware
+from utils.logger import setup_logging
 
 # Configure logging
-logging.basicConfig(
-    level=getattr(logging, settings.LOG_LEVEL),
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s'
-)
+setup_logging()
+
+import logging
 logger = logging.getLogger(__name__)
 
 
@@ -29,7 +28,10 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manage application lifecycle"""
-    logger.info("Starting IA Personal Assistant...")
+    logger.info("Starting IA Personal Assistant...", extra={
+        "environment": settings.ENVIRONMENT,
+        "debug": settings.DEBUG
+    })
 
     # Initialize core components
     app.state.state_manager = StateManager()
@@ -58,17 +60,13 @@ app = FastAPI(
     title="IA Personal Assistant",
     description="Assistente pessoal inteligente com voz e aprendizado contínuo",
     version="1.0.0",
-    lifespan=lifespan
+    lifespan=lifespan,
+    docs_url="/docs" if settings.DEBUG else None,
+    redoc_url="/redoc" if settings.DEBUG else None,
 )
 
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# Setup security middleware (CORS, Rate Limiting, Security Headers)
+setup_security_middleware(app)
 
 # Include API routes
 app.include_router(api_router, prefix="/api/v1")
@@ -81,7 +79,8 @@ async def root():
         "name": "IA Personal Assistant",
         "version": "1.0.0",
         "status": "online",
-        "state": app.state.state_manager.current_state.value
+        "state": app.state.state_manager.current_state.value,
+        "docs": "/docs" if settings.DEBUG else None
     }
 
 
@@ -99,11 +98,12 @@ async def health_check():
 async def websocket_voice_endpoint(websocket: WebSocket):
     """WebSocket endpoint for real-time voice communication"""
     await websocket.accept()
-    logger.info(f"WebSocket connection established: {websocket.client}")
+    client_id = f"{websocket.client.host}:{websocket.client.port}"
+    logger.info("WebSocket connection established", extra={"client": client_id})
 
     try:
         # Set state to listening
-        app.state.state_manager.set_state("listening")
+        await app.state.state_manager.set_state("listening")
 
         while True:
             # Receive audio data
@@ -123,9 +123,9 @@ async def websocket_voice_endpoint(websocket: WebSocket):
                 })
 
     except WebSocketDisconnect:
-        logger.info(f"WebSocket disconnected: {websocket.client}")
+        logger.info("WebSocket disconnected", extra={"client": client_id})
     except Exception as e:
-        logger.error(f"WebSocket error: {e}", exc_info=True)
+        logger.error("WebSocket error", extra={"error": str(e), "client": client_id}, exc_info=True)
         await websocket.close()
 
 
@@ -133,6 +133,7 @@ async def websocket_voice_endpoint(websocket: WebSocket):
 async def websocket_status_endpoint(websocket: WebSocket):
     """WebSocket endpoint for real-time status updates"""
     await websocket.accept()
+    client_id = f"{websocket.client.host}:{websocket.client.port}"
 
     try:
         while True:
@@ -148,9 +149,9 @@ async def websocket_status_endpoint(websocket: WebSocket):
             await asyncio.sleep(settings.WS_HEARTBEAT_INTERVAL)
 
     except WebSocketDisconnect:
-        logger.info("Status WebSocket disconnected")
+        logger.info("Status WebSocket disconnected", extra={"client": client_id})
     except Exception as e:
-        logger.error(f"Status WebSocket error: {e}")
+        logger.error("Status WebSocket error", extra={"error": str(e)})
         await websocket.close()
 
 
@@ -162,5 +163,6 @@ if __name__ == "__main__":
         host="0.0.0.0",
         port=8000,
         reload=settings.DEBUG,
-        log_level=settings.LOG_LEVEL.lower()
+        log_level=settings.LOG_LEVEL.lower(),
+        access_log=settings.DEBUG
     )

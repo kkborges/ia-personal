@@ -1,87 +1,88 @@
 # Web Framework
-fastapi==0.109.0
-uvicorn[standard]==0.27.0
-websockets==12.0
-python-multipart==0.0.6
+fastapi==0.115.5
+uvicorn[standard]==0.32.1
+websockets==13.1
+python-multipart==0.0.18
 
 # Database
-asyncpg==0.29.0
-sqlalchemy==2.0.25
-alembic==1.13.1
-psycopg2-binary==2.9.9
-redis==5.0.1
+asyncpg==0.30.0
+sqlalchemy==2.0.36
+alembic==1.14.0
+psycopg2-binary==2.9.10
+redis==5.2.1
 
 # Vector database support
-pgvector==0.2.4
+pgvector==0.3.6
 
 # AI/ML
-openai==1.10.0
-anthropic==0.18.1
-google-generativeai==0.3.2
-transformers==4.37.2
-torch==2.2.0
-sentence-transformers==2.3.1
-numpy==1.26.3
-scikit-learn==1.4.0
+openai==1.57.4
+anthropic==0.39.0
+google-generativeai==0.8.3
+transformers==4.47.1
+torch==2.5.1
+sentence-transformers==3.3.1
+numpy==2.2.1
+scikit-learn==1.6.0
 
 # Speech
-openai-whisper==20231117
+openai-whisper==20240930
 TTS==0.22.0
 pydub==0.25.1
 pyaudio==0.2.14
 webrtcvad==2.0.10
-speechrecognition==3.10.1
+speechrecognition==3.11.0
 
 # NLP
-spacy==3.7.2
-langchain==0.1.5
-langchain-community==0.0.17
+spacy==3.8.3
+langchain==0.3.14
+langchain-community==0.3.14
+langchain-core==0.3.28
 
 # Scheduling & Background Tasks
 apscheduler==3.10.4
-celery==5.3.6
-python-crontab==3.0.0
+celery[redis]==5.4.0
+python-crontab==3.2.0
 
 # Calendar & Email
-O365==2.0.34
-google-api-python-client==2.116.0
+O365==2.0.38
+google-api-python-client==2.155.0
 google-auth-httplib2==0.2.0
-google-auth-oauthlib==1.2.0
+google-auth-oauthlib==1.2.1
 
 # Weather & Traffic
-python-weather==1.0.3
+python-weather==2.0.3
 googlemaps==4.10.0
 
 # Utils
 python-dotenv==1.0.1
-pydantic==2.6.0
-pydantic-settings==2.1.0
-httpx==0.26.0
-aiohttp==3.9.3
-requests==2.31.0
+pydantic==2.10.3
+pydantic-settings==2.7.0
+httpx==0.28.1
+aiohttp==3.11.11
+requests==2.32.3
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
-python-dateutil==2.8.2
-pytz==2024.1
+python-dateutil==2.9.0
+pytz==2024.2
 
 # Monitoring & Logging
-prometheus-client==0.19.0
-python-json-logger==2.0.7
-sentry-sdk==1.40.0
+prometheus-client==0.21.1
+python-json-logger==3.2.1
+sentry-sdk==2.19.2
+psutil==6.1.1
 
 # Testing
-pytest==8.0.0
-pytest-asyncio==0.23.4
-pytest-cov==4.1.0
-httpx==0.26.0
+pytest==8.3.4
+pytest-asyncio==0.24.0
+pytest-cov==6.0.0
 
 # Security
-cryptography==42.0.2
-bcrypt==4.1.2
+cryptography==44.0.0
+bcrypt==4.2.1
 
 # Audio processing
-librosa==0.10.1
+librosa==0.10.2.post1
 soundfile==0.12.1
 
 # Configuration
-pyyaml==6.0.1
+pyyaml==6.0.2
